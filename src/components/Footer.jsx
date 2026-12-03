@@ -3,6 +3,7 @@ import { gsap, useGSAP, reduceMotion } from '../motion';
 import { contact } from '../data/venues';
 import { PAGES, placePath } from '../data/pages';
 import SiteLink from './SiteLink';
+import { policies, policyPath } from '../data/policies';
 
 const tel = n => `tel:${n.replace(/\s/g, '')}`;
 
@@ -42,6 +43,10 @@ export default function Footer() {
 
       <div className="footer__base">
         <span>&copy; {new Date().getFullYear()} SKR Sivabhagya</span>
+        <nav className="footer__legal" aria-label="Policies">
+          <SiteLink to="/reserve">Pricing</SiteLink>
+          {policies.map(p => <SiteLink key={p.slug} to={policyPath(p.slug)}>{p.title}</SiteLink>)}
+        </nav>
         <SiteLink to="#top">Back to top ↑</SiteLink>
       </div>
     </footer>

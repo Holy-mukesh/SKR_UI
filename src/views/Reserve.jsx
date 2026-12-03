@@ -23,7 +23,7 @@ export default function ReserveView() {
 
   return (
     <Page footer={false}>
-      {ready && <Reserve key={venue?.id || 'any'} placeChosen={!!venue} bare />}
+      {ready && <Reserve key={venue?.id || "any"} />}
     </Page>
   );
 }

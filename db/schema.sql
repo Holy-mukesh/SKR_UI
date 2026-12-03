@@ -52,3 +52,21 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS admin_sessions_expiry_idx ON admin_sessions (expires_at);
+
+-- Money received (or refunded) against a booking. One booking can have several payments.
+--   method: cash | gpay | card | bank | razorpay
+--   amount: rupees; a refund is stored as a negative amount
+--   provider_id: Razorpay payment id for online payments (unique, so a payment is never saved twice)
+CREATE TABLE IF NOT EXISTS payments (
+  id          text PRIMARY KEY,
+  booking_id  text NOT NULL,
+  place       text NOT NULL,
+  amount      integer NOT NULL,
+  method      text NOT NULL,
+  note        text NOT NULL DEFAULT '',
+  provider_id text UNIQUE,
+  created_by  text NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS payments_booking_idx ON payments (booking_id);
+CREATE INDEX IF NOT EXISTS payments_place_idx   ON payments (place);

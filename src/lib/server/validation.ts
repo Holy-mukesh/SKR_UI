@@ -41,8 +41,11 @@ export function parseReview(body: any) {
 export function parseStay(body: any) {
   const venue = venueById(body?.place);
   if (!venue) throw new HttpError(400, 'Unknown place.');
-  const unit = findUnit(venue, body?.floor, body?.room);
-  if (!unit) throw new HttpError(400, 'Please choose a floor and room.');
+  // The website no longer asks for a floor: take the first floor with this room type for now,
+  // and placeFloor() moves the booking to a floor that has the rooms free (under the place lock)
+  const floorId = body?.floor || venue.inventory.find((f: any) => f.rooms[body?.room])?.id;
+  const unit = findUnit(venue, floorId, body?.room);
+  if (!unit) throw new HttpError(400, 'Please choose a room.');
   const { arrival, departure } = body || {};
   const earliest = addDays(todayIST(), -1);
   if (!isDate(arrival) || !isDate(departure)) throw new HttpError(400, 'Kindly choose your arrival and departure dates.');
@@ -88,6 +91,9 @@ export function parseBooking(body: any) {
   return booking;
 }
 
+/* A booking whose guest is paying right now keeps its room until the hold runs out */
+const onHold = (b: any) => b.status === 'pending' && b.holdUntil && Date.parse(b.holdUntil) > Date.now();
+
 export const takenAt = async (placeId: string, skipId?: string | null, store: StoreInstance = getStore()) => {
   const [bookings, blocks, reservations] = await Promise.all([
     store.bookings.all(placeId),
@@ -95,7 +101,7 @@ export const takenAt = async (placeId: string, skipId?: string | null, store: St
     store.reservations.all(placeId)
   ]);
   return [
-    ...bookings.filter((b: any) => b.status === 'confirmed' && b.room && b.id !== skipId),
+    ...bookings.filter((b: any) => b.room && b.id !== skipId && (b.status === 'confirmed' || onHold(b))),
     ...blocks,
     ...reservations.filter((r: any) => r.id !== skipId)
   ];
@@ -111,6 +117,24 @@ export async function assertFree({ place, floor, room, rooms, arrival, departure
   const nights = free[unitKey(floor, room)];
   const start = arrival < from ? from : arrival;
   if (departure > start && freeForStay(nights, from, start, departure) < rooms) throw new HttpError(409, message || 'Room not available.');
+}
+
+/*
+  Put a booking for a room type on a floor that has enough of those rooms free for the whole stay
+  (fewest free first, so bigger gaps stay open for bigger groups). Throws 409 when no single floor can take it.
+*/
+export async function placeFloor(booking: any, message: string, store?: StoreInstance) {
+  const venue = venueById(booking.place);
+  const { from, free } = await getAvailability(venue, null, store);
+  const start = booking.arrival < from ? from : booking.arrival;
+  const options = venue.inventory
+    .filter((f: any) => f.rooms[booking.room])
+    .map((f: any) => ({ f, left: freeForStay(free[unitKey(f.id, booking.room)], from, start, booking.departure) }))
+    .filter((o: any) => o.left >= booking.rooms)
+    .sort((a: any, b: any) => a.left - b.left);
+  if (!options.length) throw new HttpError(409, message);
+  booking.floor = options[0].f.id;
+  booking.floorName = options[0].f.name;
 }
 
 /* Room numbers already in use at a place during a stay (front-desk reservations and confirmed bookings) */

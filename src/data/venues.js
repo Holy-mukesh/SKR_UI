@@ -11,6 +11,10 @@ const maps = q => `https://www.google.com/maps/search/?api=1&query=${encodeURICo
              optional home: a different wide photo for the home page carousel only
              (homeWhole: true shows it uncropped, with a blurred copy filling the space around it)
   - rooms:   room types and rates (id is used by bookings; sleeps = guests per room)
+             bed + features: shown on the booking page's room cards
+             photos: positions in this place's `photos` list, shown on the room card
+             PLACEHOLDER: photos and features are best guesses from the gallery — replace with the
+             client's real room photos and confirmed facts
   - inventory: how many rooms of each type are on each floor. The booking form and the
              availability calendar are built from this, so keep it in step with the real building.
   - backdrop: optional photo fixed behind the place page (position: optional CSS object-position)
@@ -41,8 +45,10 @@ export const venues = [
       ['Second floor', '6 bedrooms']
     ],
     rooms: [
-      { id: 'suite', name: 'Suite', note: 'Our most spacious rooms, with room to spread out', price: 12000, unit: 'per night', sleeps: 3 },
-      { id: 'deluxe', name: 'Deluxe Room', note: 'Comfortable rooms in wood, linen & soft light', price: 6000, unit: 'per night', sleeps: 2 }
+      { id: 'suite', name: 'Suite', note: 'Our most spacious rooms, with room to spread out', price: 12000, unit: 'per night', sleeps: 3,
+        bed: 'King bed', features: ['Seating corner', 'Hill views', 'Attached bath', 'Hot water'], photos: [10, 11, 12, 16] },
+      { id: 'deluxe', name: 'Deluxe Room', note: 'Comfortable rooms in wood, linen & soft light', price: 6000, unit: 'per night', sleeps: 2,
+        bed: 'Double or twin beds', features: ['Valley-facing window', 'Attached bath', 'Hot water'], photos: [3, 6, 8, 12] }
     ],
     inventory: [
       { id: 'first', name: 'First floor', rooms: { deluxe: 4 } },
@@ -82,10 +88,14 @@ export const venues = [
       ['Terrace', '4 rooms']
     ],
     rooms: [
-      { id: 'standard', name: 'Standard', note: 'Well-appointed rooms for a restful stay', price: 1900, unit: 'per night', sleeps: 2 },
-      { id: 'deluxe', name: 'Deluxe', note: 'More space, more comfort', price: 2500, unit: 'per night', sleeps: 2 },
-      { id: 'premium', name: 'Premium', note: 'Generous rooms with added touches', price: 3500, unit: 'per night', sleeps: 3 },
-      { id: 'superior', name: 'Superior', note: 'Our finest rooms in the city', price: 4500, unit: 'per night', sleeps: 3 }
+      { id: 'standard', name: 'Standard', note: 'Well-appointed rooms for a restful stay', price: 1900, unit: 'per night', sleeps: 2,
+        bed: 'Double bed', features: ['AC', 'Wi-Fi', 'TV'], photos: [5, 3, 9] },
+      { id: 'deluxe', name: 'Deluxe', note: 'More space, more comfort', price: 2500, unit: 'per night', sleeps: 2,
+        bed: 'Double bed', features: ['AC', 'Wi-Fi', 'TV', 'More space'], photos: [8, 5, 9] },
+      { id: 'premium', name: 'Premium', note: 'Generous rooms with added touches', price: 3500, unit: 'per night', sleeps: 3,
+        bed: 'Double bed + extra bed', features: ['AC', 'Wi-Fi', 'TV', 'Mood lighting'], photos: [6, 3, 9] },
+      { id: 'superior', name: 'Superior', note: 'Our finest rooms in the city', price: 4500, unit: 'per night', sleeps: 3,
+        bed: 'Double bed + extra bed', features: ['AC', 'Wi-Fi', 'TV', 'Top floors', 'Near the rooftop terrace'], photos: [3, 6, 7, 10] }
     ],
     inventory: [
       { id: 'first', name: 'First floor', rooms: { standard: 10 } },
@@ -120,7 +130,8 @@ export const venues = [
       ['Please note', 'No swimming pool']
     ],
     rooms: [
-      { id: 'apartment', name: 'Entire Apartment', note: '3 bedrooms, hall, kitchen, garden, terrace & jacuzzi', price: 13000, unit: 'per day + taxes', sleeps: 8 }
+      { id: 'apartment', name: 'Entire Apartment', note: '3 bedrooms, hall, kitchen, garden, terrace & jacuzzi', price: 13000, unit: 'per day + taxes', sleeps: 8,
+        bed: '3 bedrooms', features: ['Kitchen', 'Jacuzzi', 'Garden', 'Terrace', 'Car portico', 'Whole house to yourselves'], photos: [3, 9, 4, 10, 11, 1] }
     ],
     inventory: [
       { id: 'house', name: 'Whole house', rooms: { apartment: 1 } }

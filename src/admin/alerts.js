@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bookingCode } from '../lib/booking-code';
 import { api } from '../lib/api';
 
 /*
@@ -58,7 +59,7 @@ export function useBookingAlerts({ bookings, setBookings, onError, placeName }) 
   useEffect(() => {
     if (!bookings) return;
     seen.current ||= new Set();
-    bookings.forEach(b => seen.current.add(b.id));
+    bookings.forEach(b => b.status !== 'pending' && seen.current.add(b.id));
   }, [bookings]);
 
   // The first click or key press anywhere unlocks sound in this tab
@@ -84,7 +85,7 @@ export function useBookingAlerts({ bookings, setBookings, onError, placeName }) 
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       fresh.forEach(b => {
         const n = new Notification(`New booking — ${placeName(b.place)}`, {
-          body: `${b.name} · ${b.roomName || 'Room'} · ${b.arrival} → ${b.departure}`,
+          body: `#${bookingCode(b.id)} · ${b.name} · ${b.roomName || 'Room'} · ${b.arrival} → ${b.departure}`,
           tag: b.id,
           icon: '/assets/logo-crest-sm.webp'
         });
@@ -101,8 +102,9 @@ export function useBookingAlerts({ bookings, setBookings, onError, placeName }) 
       try {
         const list = await api('/admin/bookings');
         if (stopped) return;
-        const fresh = list.filter(b => b.status === 'new' && !seen.current.has(b.id));
-        list.forEach(b => seen.current.add(b.id));
+        // New requests, and online-paid bookings (they arrive already confirmed). Unpaid holds wait until paid.
+        const fresh = list.filter(b => (b.status === 'new' || (b.status === 'confirmed' && b.paidOnline)) && !seen.current.has(b.id));
+        list.forEach(b => b.status !== 'pending' && seen.current.add(b.id));
         if (fresh.length) {
           setBookings(list);
           alertFor(fresh);
