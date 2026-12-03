@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+// @ts-ignore — plain JS helper
+import { bookingCode } from '../lib/booking-code';
 import { rupees } from '../data/venues';
 import { addDays, nightsBetween } from '../lib/stay';
 import type { FrontDeskReservation } from '../types';
@@ -120,7 +122,7 @@ export default function RoomLayout({
       status: 'booked' as const,
       paymentMode: b.paymentMode && b.paymentMode !== 'pending' ? b.paymentMode : 'gpay',
       bookingChannel: 'website' as const,
-      sourceText: `${(b.paymentMode && b.paymentMode !== 'pending' ? b.paymentMode : 'gpay').toUpperCase()} · WEBSITE`,
+      sourceText: `WEBSITE · #${bookingCode(b.id)}${b.paidOnline ? ' · PAID ONLINE' : ''}`,
       guestName: b.name
     });
 

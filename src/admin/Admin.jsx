@@ -19,7 +19,9 @@ import './admin.css';
   so it shows on the public site for everyone.
 */
 
-const STATUS_LABEL = { new: 'New', confirmed: 'Confirmed', cancelled: 'Cancelled' };
+import { bookingCode, matchesCode } from '../lib/booking-code';
+
+const STATUS_LABEL = { new: 'New', pending: 'Paying now', confirmed: 'Confirmed', cancelled: 'Cancelled' };
 const placeName = id => venues.find(v => v.id === id)?.booking ?? id;
 const day = iso => new Date(iso.length === 10 ? `${iso}T00:00` : iso)
   .toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -103,6 +105,7 @@ function Dashboard({ user, onSignedOut }) {
   const [bookings, setBookings] = useState(null);
   const [blocks, setBlocks] = useState(null);
   const [reservations, setReservations] = useState(null);
+  const [payments, setPayments] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -116,16 +119,18 @@ function Dashboard({ user, onSignedOut }) {
     setLoading(true);
     setError('');
     try {
-      const [r, b, k, res] = await Promise.all([
+      const [r, b, k, res, pay] = await Promise.all([
         api('/admin/reviews'),
         api('/admin/bookings'),
         api('/admin/blocks'),
-        api('/admin/reservations').catch(() => [])
+        api('/admin/reservations').catch(() => []),
+        api('/admin/payments').catch(() => [])
       ]);
       setReviews(r);
       setBookings(b);
       setBlocks(k);
       setReservations(res || []);
+      setPayments(pay || []);
     } catch (err) {
       guard(err);
     } finally {
@@ -161,6 +166,11 @@ function Dashboard({ user, onSignedOut }) {
     } catch (err) {
       guard(err);
     }
+  };
+
+  const recordPayment = async (b, amount, method, note) => {
+    const saved = await api('/admin/payments', { method: 'POST', body: { bookingId: b.id, amount, method, note } });
+    setPayments(list => [saved, ...list]);
   };
 
   const deleteBooking = async b => {
@@ -250,7 +260,7 @@ function Dashboard({ user, onSignedOut }) {
         ) : (
           <>
             {subpath === '' && <Overview reviews={reviews} bookings={bookings} reservations={reservations} />}
-            {subpath === 'bookings' && <Bookings bookings={bookings} onStatus={setStatus} onDelete={deleteBooking} />}
+            {subpath === 'bookings' && <Bookings bookings={bookings} payments={payments} onStatus={setStatus} onDelete={deleteBooking} onPay={recordPayment} />}
             {subpath === 'room-layout' && <RoomLayout bookings={bookings} blocks={blocks} reservations={reservations} onBookSuccess={refresh} onError={guard} />}
             {subpath === 'insights' && <Insights reservations={reservations} bookings={bookings} onDeleteReservation={deleteReservation} />}
             {subpath === 'availability' && <Availability bookings={bookings} blocks={blocks} reservations={reservations} onAdd={addBlock} onDelete={deleteBlock} onError={guard} />}
@@ -327,7 +337,7 @@ function Overview({ reviews, bookings }) {
               {bookings.slice(0, 6).map(b => (
                 <li key={b.id}>
                   <div>
-                    <strong>{b.name}</strong> · <a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>{b.phone}</a>
+                    <strong>{b.name}</strong> <span className="adm-code">#{bookingCode(b.id)}</span> · <a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>{b.phone}</a>
                     <div className="adm-muted">{b.location}{b.roomName ? ` · ${b.roomName}` : ''} · {day(b.arrival)} → {day(b.departure)} · {b.guests} guest{String(b.guests) === '1' ? '' : 's'}</div>
                   </div>
                   <span className={`adm-pill adm-pill--${b.status}`}>{STATUS_LABEL[b.status]}</span>
@@ -363,7 +373,80 @@ function Overview({ reviews, bookings }) {
 
 /* ---------- Bookings ---------- */
 
-function Bookings({ bookings, onStatus, onDelete }) {
+const METHOD_LABEL = { cash: 'Cash', gpay: 'GPay', card: 'Card', bank: 'Bank transfer', razorpay: 'Online (Razorpay)' };
+
+/* Total, paid so far and balance for one booking, with a small form to record a desk payment */
+function PaymentCell({ booking, paid, history, open, onOpen, onPay }) {
+  const total = booking.estimate?.total || 0;
+  const balance = total - paid;
+  const [amount, setAmount] = useState(String(balance > 0 ? balance : ''));
+  const [method, setMethod] = useState('cash');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  useEffect(() => { if (open) { setAmount(String(balance > 0 ? balance : '')); setErr(''); } }, [open, balance]);
+
+  const state = !total ? null : balance <= 0 ? 'paid' : paid > 0 ? 'part' : 'unpaid';
+  const submit = async e => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    try {
+      await onPay(Number(amount), method, note.trim());
+      setNote('');
+    } catch (error) {
+      setErr(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="adm-pay">
+      <div><strong>{total ? rupees(total) : '—'}</strong></div>
+      {state && (
+        <span className={`adm-pay__tag adm-pay__tag--${state}`}>
+          {state === 'paid' ? 'Paid' : state === 'part' ? `Paid ${rupees(paid)} · due ${rupees(balance)}` : 'Unpaid'}
+        </span>
+      )}
+      {history.length > 0 && (
+        <ul className="adm-pay__list">
+          {history.map(p => (
+            <li key={p.id} title={`Recorded by ${p.createdBy}${p.note ? ` — ${p.note}` : ''}`}>
+              {rupees(p.amount)} · {METHOD_LABEL[p.method] || p.method} · {stamp(p.createdAt)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {balance > 0 && booking.status !== 'cancelled' && (
+        <button type="button" className="adm-link" onClick={onOpen}>{open ? 'Close' : 'Record payment'}</button>
+      )}
+      {open && (
+        <form className="adm-pay__form" onSubmit={submit}>
+          <input type="number" min="1" max={balance} step="1" value={amount} onChange={e => setAmount(e.target.value)} aria-label="Amount in rupees" required />
+          <select value={method} onChange={e => setMethod(e.target.value)} aria-label="Paid by">
+            <option value="cash">Cash</option>
+            <option value="gpay">GPay / UPI</option>
+            <option value="card">Card</option>
+            <option value="bank">Bank transfer</option>
+          </select>
+          <input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="Note (optional)" aria-label="Note" />
+          <button className="adm-btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+          {err && <p className="adm-error adm-pay__err">{err}</p>}
+        </form>
+      )}
+    </div>
+  );
+}
+
+function Bookings({ bookings, payments = [], onStatus, onDelete, onPay }) {
+  const [paying, setPaying] = useState(null); // booking id whose payment form is open
+  const paidBy = useMemo(() => {
+    const m = {};
+    for (const p of payments) m[p.bookingId] = (m[p.bookingId] || 0) + p.amount;
+    return m;
+  }, [payments]);
   const venues = useAdminVenues();
   const [status, setStatus] = useState('all');
   const [location, setLocation] = useState('all');
@@ -374,7 +457,7 @@ function Bookings({ bookings, onStatus, onDelete }) {
     return bookings.filter(b =>
       (status === 'all' || b.status === status) &&
       (location === 'all' || b.location === location) &&
-      (!q || `${b.name} ${b.phone} ${b.email}`.toLowerCase().includes(q))
+      (!q || `${b.name} ${b.phone} ${b.email}`.toLowerCase().includes(q) || matchesCode(b.id, q))
     );
   }, [bookings, status, location, query]);
 
@@ -393,7 +476,7 @@ function Bookings({ bookings, onStatus, onDelete }) {
           <option value="all">All locations</option>
           {venues.map(v => <option key={v.id} value={v.booking}>{v.booking}</option>)}
         </select>
-        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search name, phone or email" />
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search booking ID, name, phone or email" />
       </div>
 
       {shown.length ? (
@@ -401,7 +484,7 @@ function Bookings({ bookings, onStatus, onDelete }) {
           <table className="adm-table">
             <thead>
               <tr>
-                <th>Received</th><th>Guest</th><th>Location &amp; room</th><th>Stay</th><th>Guests</th><th>Estimate</th><th>Status</th><th><span className="sr-only">Actions</span></th>
+                <th>Received</th><th>Guest</th><th>Location &amp; room</th><th>Stay</th><th>Guests</th><th>Payment</th><th>Status</th><th><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -410,6 +493,9 @@ function Bookings({ bookings, onStatus, onDelete }) {
                   <td className="adm-nowrap">{stamp(b.createdAt)}</td>
                   <td>
                     <strong>{b.name}</strong>
+                    <div className="adm-code">
+                      #{bookingCode(b.id)} · <a href={`/booking/${b.id}`} target="_blank" rel="noopener" title="The guest's confirmation page — copy this link to share it">Guest page ↗</a>
+                    </div>
                     <div><a href={`tel:${b.phone.replace(/[^\d+]/g, '')}`}>{b.phone}</a></div>
                     {b.email && <div><a href={`mailto:${b.email}`}>{b.email}</a></div>}
                     {b.note && <div className="adm-muted">{b.note}</div>}
@@ -424,7 +510,16 @@ function Bookings({ bookings, onStatus, onDelete }) {
                     <div className="adm-muted">{nights(b)} night{nights(b) === 1 ? '' : 's'}</div>
                   </td>
                   <td>{b.guests}</td>
-                  <td className="adm-nowrap">{b.estimate ? rupees(b.estimate.total) : '—'}</td>
+                  <td className="adm-nowrap">
+                    <PaymentCell
+                      booking={b}
+                      paid={paidBy[b.id] || 0}
+                      history={payments.filter(p => p.bookingId === b.id)}
+                      open={paying === b.id}
+                      onOpen={() => setPaying(paying === b.id ? null : b.id)}
+                      onPay={async (amount, method, note) => { await onPay(b, amount, method, note); setPaying(null); }}
+                    />
+                  </td>
                   <td>
                     <select
                       className={`adm-status adm-pill--${b.status}`}
@@ -432,7 +527,13 @@ function Bookings({ bookings, onStatus, onDelete }) {
                       onChange={e => onStatus(b, e.target.value)}
                       aria-label={`Status of ${b.name}'s request`}
                     >
-                      {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                      {Object.entries(STATUS_LABEL)
+                        .filter(([k]) => k !== 'pending' || b.status === 'pending')
+                        .map(([k, v]) => (
+                          <option key={k} value={k}>
+                            {k === 'pending' && Date.parse(b.holdUntil) < Date.now() ? 'Unpaid (left)' : v}
+                          </option>
+                        ))}
                     </select>
                   </td>
                   <td><button className="adm-btn adm-btn--danger" onClick={() => onDelete(b)}>Delete</button></td>
