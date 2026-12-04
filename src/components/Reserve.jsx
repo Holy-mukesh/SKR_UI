@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createPortal } from 'react-dom';
 import { useSite } from '../site';
 import { venues, rupees } from '../data/venues';
 import { policyPath } from '../data/policies';
@@ -12,43 +11,10 @@ import Calendar from './Calendar';
 
 /*
   /reserve — one simple page, room first (like the big booking sites):
-  place, dates and guests on top → room cards with photos and the price for the stay → your details and pay.
+  place, dates and guests on top → room cards with photos and the price for the stay → your details and send.
+  No payment online: the request lands in admin with its booking ID and the desk calls the guest to confirm.
   Guests never pick a floor; the server puts the booking on a floor with the rooms free.
 */
-
-/* Razorpay's checkout window, loaded only when a guest goes to pay */
-const loadCheckout = () =>
-  window.Razorpay
-    ? Promise.resolve()
-    : new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-        s.onload = resolve;
-        s.onerror = () => reject(new Error('Could not open the payment window. Check your connection and try again.'));
-        document.body.appendChild(s);
-      });
-
-/* Opens checkout; resolves with Razorpay's ids on success, null if the guest closes it */
-const payOnline = async (payment, venueName, bookingId) => {
-  await loadCheckout();
-  return new Promise(resolve => {
-    const rzp = new window.Razorpay({
-      key: payment.keyId,
-      order_id: payment.id,
-      amount: payment.amount,
-      currency: payment.currency,
-      name: 'SKR Sivabhagya',
-      description: `Stay at ${venueName}`,
-      prefill: payment.prefill,
-      notes: { bookingId },
-      theme: { color: '#c9a24a' },
-      handler: r => resolve({ orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature }),
-      modal: { ondismiss: () => resolve(null) }
-    });
-    rzp.on('payment.failed', () => {}); // checkout shows the failure and lets the guest retry
-    rzp.open();
-  });
-};
 
 const fmt = v => new Date(v + 'T00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -104,7 +70,7 @@ export default function Reserve() {
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [confirming, setConfirming] = useState(false); // paid: checking it and opening the confirmation page
+  const [opening, setOpening] = useState(false); // request saved: opening the guest's confirmation page
   const [availAll, setAvailAll] = useState({}); // place id → { from, free } (or { error })
   const [datesOpen, setDatesOpen] = useState(false);
   const datesRef = useRef(null);
@@ -198,25 +164,8 @@ export default function Reserve() {
         method: 'POST',
         body: { name: name.trim(), phone: phone.trim(), place: venue.id, room: chosen.room.id, rooms, guests, arrival, departure }
       });
-      if (created.payment) {
-        const paid = await payOnline(created.payment, venue.name, created.id);
-        if (!paid) {
-          api(`/bookings/${created.id}/release`, { method: 'POST' }).catch(() => {});
-          setMessage('Payment not completed — your room was not booked. You can try again.');
-          return;
-        }
-        setConfirming(true);
-        try {
-          await api(`/bookings/${created.id}/pay`, { method: 'POST', body: paid });
-        } catch (err) {
-          setConfirming(false);
-          throw err;
-        }
-        router.push(`/booking/${created.id}`); // the guest's confirmation page
-        return;
-      }
-      setMessage(`Thank you, ${name.trim()}. Our ${venue.name} desk will call you shortly to confirm your ${chosen.room.name.toLowerCase()} for ${fmt(arrival)} – ${fmt(departure)}.`);
-      setName(''); setPhone(''); setDates({ arrival: '', departure: '' }); setRoomId(null);
+      setOpening(true);
+      router.push(`/booking/${created.id}`); // the guest's booking page, with the booking ID
     } catch (err) {
       setMessage(err.message);
       if (err.status === 409) loadAvailability(venue.id, true);
@@ -229,18 +178,16 @@ export default function Reserve() {
 
   return (
     <section className="rs" id="reserve">
-      {confirming && createPortal(
+      {opening && (
         <div className="pay-wait" role="status" aria-live="polite">
           <span className="spinner" aria-hidden="true" />
-          <p>Payment received — confirming your booking…</p>
-          <small>Please don’t close this page.</small>
-        </div>,
-        document.body
+          <p>Sending your booking request…</p>
+        </div>
       )}
 
       <header className="rs-head">
         <h1>Book your stay</h1>
-        <p>Pay online and your room is confirmed instantly · <a href={policyPath('refunds')} target="_blank" rel="noopener">Free cancellation up to 7 days before arrival</a></p>
+        <p>No payment now — send a request and our front desk will call you to confirm · <a href={policyPath('refunds')} target="_blank" rel="noopener">Free cancellation up to 7 days before arrival</a></p>
       </header>
 
       {/* Where, when, who */}
@@ -388,10 +335,10 @@ export default function Reserve() {
           <p className="rs-msg" role="status" aria-live="polite">{message}</p>
 
           <button type="submit" className="rs-pay" disabled={sending}>
-            {sending ? 'Please wait…' : price ? `Pay ${rupees(price.total)} & book` : 'Book & pay'}
+            {sending ? 'Sending…' : price ? `Request booking · ${rupees(price.total)}` : 'Request booking'}
           </button>
           <p className="rs-fine">
-            Secure payment by Razorpay — UPI, cards, net banking.{' '}
+            No payment now — pay at the hotel. Our desk will call you to confirm.{' '}
             <a href={policyPath('refunds')} target="_blank" rel="noopener">Cancellation policy</a>
           </p>
           <a className="rs-wa" target="_blank" rel="noopener" href={whatsappLink({ location: venue.booking, floorName: '', roomName: chosen ? chosen.room.name : '', arrival, departure, guests })}>

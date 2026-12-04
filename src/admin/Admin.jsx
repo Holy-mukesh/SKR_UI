@@ -21,7 +21,7 @@ import './admin.css';
 
 import { bookingCode, matchesCode } from '../lib/booking-code';
 
-const STATUS_LABEL = { new: 'New', pending: 'Paying now', confirmed: 'Confirmed', cancelled: 'Cancelled' };
+const STATUS_LABEL = { new: 'New', confirmed: 'Confirmed', cancelled: 'Cancelled' };
 const placeName = id => venues.find(v => v.id === id)?.booking ?? id;
 const day = iso => new Date(iso.length === 10 ? `${iso}T00:00` : iso)
   .toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -373,7 +373,7 @@ function Overview({ reviews, bookings }) {
 
 /* ---------- Bookings ---------- */
 
-const METHOD_LABEL = { cash: 'Cash', gpay: 'GPay', card: 'Card', bank: 'Bank transfer', razorpay: 'Online (Razorpay)' };
+const METHOD_LABEL = { cash: 'Cash', gpay: 'GPay', card: 'Card', bank: 'Bank transfer', };
 
 /* Total, paid so far and balance for one booking, with a small form to record a desk payment */
 function PaymentCell({ booking, paid, history, open, onOpen, onPay }) {
@@ -527,13 +527,7 @@ function Bookings({ bookings, payments = [], onStatus, onDelete, onPay }) {
                       onChange={e => onStatus(b, e.target.value)}
                       aria-label={`Status of ${b.name}'s request`}
                     >
-                      {Object.entries(STATUS_LABEL)
-                        .filter(([k]) => k !== 'pending' || b.status === 'pending')
-                        .map(([k, v]) => (
-                          <option key={k} value={k}>
-                            {k === 'pending' && Date.parse(b.holdUntil) < Date.now() ? 'Unpaid (left)' : v}
-                          </option>
-                        ))}
+                      {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
                   </td>
                   <td><button className="adm-btn adm-btn--danger" onClick={() => onDelete(b)}>Delete</button></td>

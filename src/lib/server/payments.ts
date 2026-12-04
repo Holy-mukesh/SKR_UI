@@ -3,7 +3,7 @@ import { db } from './store';
 
 /*
   Money received against a booking (see the payments table in db/schema.sql).
-  Desk payments (cash, GPay, card, bank) are recorded by staff; Razorpay payments will be saved here too.
+  Payments taken at the hotel (cash, GPay, card, bank), recorded by the front desk. No online payments.
 */
 
 export const METHODS = ['cash', 'gpay', 'card', 'bank', 'razorpay'] as const;

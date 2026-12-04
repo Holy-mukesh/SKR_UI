@@ -12,8 +12,7 @@ const issued = v => new Date(v).toLocaleString('en-IN', { day: 'numeric', month:
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const STATUS = {
   confirmed: ['Confirmed', 'ok'],
-  new: ['Received — awaiting confirmation', 'wait'],
-  pending: ['Awaiting payment', 'wait'],
+  new: ['Request received — awaiting confirmation', 'wait'],
   cancelled: ['Cancelled', 'off']
 };
 const tel = p => `tel:${p.replace(/\s/g, '')}`;
@@ -65,7 +64,7 @@ export default function BookingConfirmation({ id }) {
                   </div>
                 </div>
                 <div className="bill__meta">
-                  <h1 className="bill__doc">Booking Confirmation</h1>
+                  <h1 className="bill__doc">{b.status === 'confirmed' ? 'Booking Confirmation' : 'Booking Request'}</h1>
                   <dl>
                     <div><dt>Booking ID</dt><dd className="bill__id">{b.code}</dd></div>
                     <div><dt>Date</dt><dd>{issued(b.createdAt)}</dd></div>
@@ -111,14 +110,16 @@ export default function BookingConfirmation({ id }) {
                   <tr><td colSpan={3}>Subtotal</td><td className="num">{rupees(est.subtotal || 0)}</td></tr>
                   <tr><td colSpan={3}>GST @ {Math.round((est.gstRate || 0) * 100)}%</td><td className="num">{rupees(est.gst || 0)}</td></tr>
                   <tr className="bill__grand"><td colSpan={3}>Total</td><td className="num">{rupees(est.total || 0)}</td></tr>
-                  <tr><td colSpan={3}>Paid online</td><td className="num">− {rupees(b.paid)}</td></tr>
-                  <tr className="bill__due"><td colSpan={3}>{due > 0 ? 'Balance due at check-in' : 'Balance due'}</td><td className="num">{rupees(due)}</td></tr>
+                  {b.paid > 0 && <tr><td colSpan={3}>Paid at the hotel</td><td className="num">− {rupees(b.paid)}</td></tr>}
+                  <tr className="bill__due"><td colSpan={3}>{due > 0 ? 'Payable at the hotel' : 'Balance due'}</td><td className="num">{rupees(due)}</td></tr>
                 </tfoot>
               </table>
 
               <div className="bill__notes">
                 <h2>Please note</h2>
                 <ul>
+                  {b.status === 'new' && <li><b>This is a booking request.</b> Our front desk will call you on the number you gave to confirm your room. No payment is taken online.</li>}
+                  <li>Payment is made at the hotel (cash, UPI or card). Amounts shown are estimates including GST.</li>
                   <li>A valid government photo ID is required for every adult guest at check-in.</li>
                   <li>Show this confirmation (printed or on your phone) at the front desk.</li>
                   <li>Cancellation and refunds follow our <SiteLink to={policyPath('refunds')}>cancellation policy</SiteLink>.</li>
@@ -126,7 +127,7 @@ export default function BookingConfirmation({ id }) {
               </div>
 
               <footer className="bill__foot">
-                This is a computer-generated confirmation and does not need a signature. Thank you for choosing SKR Sivabhagya.
+                This is a computer-generated document and does not need a signature. Thank you for choosing SKR Sivabhagya.
               </footer>
             </article>
 

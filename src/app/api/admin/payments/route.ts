@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   const amount = Number(body?.amount);
   const method = body?.method;
 
-  // Online (Razorpay) payments are only ever saved by the server after Razorpay confirms them
+  // Only payments taken at the hotel; the website takes no money
   if (!METHODS.includes(method) || method === 'razorpay') {
     return NextResponse.json({ error: 'Choose how the guest paid: cash, GPay, card or bank transfer.' }, { status: 400 });
   }

@@ -59,7 +59,7 @@ export function useBookingAlerts({ bookings, setBookings, onError, placeName }) 
   useEffect(() => {
     if (!bookings) return;
     seen.current ||= new Set();
-    bookings.forEach(b => b.status !== 'pending' && seen.current.add(b.id));
+    bookings.forEach(b => seen.current.add(b.id));
   }, [bookings]);
 
   // The first click or key press anywhere unlocks sound in this tab
@@ -102,9 +102,8 @@ export function useBookingAlerts({ bookings, setBookings, onError, placeName }) 
       try {
         const list = await api('/admin/bookings');
         if (stopped) return;
-        // New requests, and online-paid bookings (they arrive already confirmed). Unpaid holds wait until paid.
-        const fresh = list.filter(b => (b.status === 'new' || (b.status === 'confirmed' && b.paidOnline)) && !seen.current.has(b.id));
-        list.forEach(b => b.status !== 'pending' && seen.current.add(b.id));
+        const fresh = list.filter(b => b.status === 'new' && !seen.current.has(b.id));
+        list.forEach(b => seen.current.add(b.id));
         if (fresh.length) {
           setBookings(list);
           alertFor(fresh);
