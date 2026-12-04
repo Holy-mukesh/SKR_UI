@@ -334,6 +334,11 @@ button.adm-link {
 .adm-pay__form input[type="number"] { width: 110px; }
 .adm-pay__form input:not([type="number"]) { flex: 1 1 100%; }
 .adm-pay__err { margin: 0; flex-basis: 100%; font-size: 12px; white-space: normal; }
-.adm-pill--pending { color: #9ec5f0; background: rgba(110, 160, 220, 0.12); border: 1px solid rgba(110, 160, 220, 0.45) !important; }
 .adm-code { font-size: 12px; letter-spacing: 0.06em; color: #d4a64a; font-family: ui-monospace, monospace; }
 .adm-code a { color: inherit; }
+.adm-pay__sum { margin: 0; display: grid; gap: 2px; min-width: 190px; font-size: 13px; }
+.adm-pay__sum > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.adm-pay__sum dt { color: var(--muted); }
+.adm-pay__sum dd { margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.adm-pay__muted { opacity: 0.7; font-size: 12px; }
+.adm-pay__bal { margin-top: 2px; padding-top: 3px; border-top: 1px dashed var(--line); font-weight: 600; }

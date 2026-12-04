@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdmin, canAccess } from '@/lib/server/auth';
 import { getStore } from '@/lib/server/store';
 import { text } from '@/lib/server/validation';
-import { METHODS, addPayment, bookingTotal, listPayments, paidFor } from '@/lib/server/payments';
+import { KINDS, METHODS, addPayment, bookingTotal, listPayments, paidFor } from '@/lib/server/payments';
 
 /* Payments the signed-in admin may see (a property admin: only their own property) */
 export async function GET(request: NextRequest) {
@@ -26,8 +26,9 @@ export async function POST(request: NextRequest) {
   const bookingId = text(body?.bookingId, 80);
   const amount = Number(body?.amount);
   const method = body?.method;
+  const kind = KINDS.includes(body?.kind) ? body.kind : 'payment';
 
-  // Online (Razorpay) payments are only ever saved by the server after Razorpay confirms them
+  // Only payments taken at the hotel; the website takes no money
   if (!METHODS.includes(method) || method === 'razorpay') {
     return NextResponse.json({ error: 'Choose how the guest paid: cash, GPay, card or bank transfer.' }, { status: 400 });
   }
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest) {
     place: booking.place,
     amount,
     method,
+    kind,
     note: text(body?.note, 200),
     createdBy: user.username
   });

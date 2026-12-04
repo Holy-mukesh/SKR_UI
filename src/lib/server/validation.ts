@@ -91,9 +91,6 @@ export function parseBooking(body: any) {
   return booking;
 }
 
-/* A booking whose guest is paying right now keeps its room until the hold runs out */
-const onHold = (b: any) => b.status === 'pending' && b.holdUntil && Date.parse(b.holdUntil) > Date.now();
-
 export const takenAt = async (placeId: string, skipId?: string | null, store: StoreInstance = getStore()) => {
   const [bookings, blocks, reservations] = await Promise.all([
     store.bookings.all(placeId),
@@ -101,7 +98,7 @@ export const takenAt = async (placeId: string, skipId?: string | null, store: St
     store.reservations.all(placeId)
   ]);
   return [
-    ...bookings.filter((b: any) => b.room && b.id !== skipId && (b.status === 'confirmed' || onHold(b))),
+    ...bookings.filter((b: any) => b.room && b.id !== skipId && b.status === 'confirmed'),
     ...blocks,
     ...reservations.filter((r: any) => r.id !== skipId)
   ];

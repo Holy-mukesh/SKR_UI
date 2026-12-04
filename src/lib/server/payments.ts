@@ -3,11 +3,13 @@ import { db } from './store';
 
 /*
   Money received against a booking (see the payments table in db/schema.sql).
-  Desk payments (cash, GPay, card, bank) are recorded by staff; Razorpay payments will be saved here too.
+  Payments taken at the hotel (cash, GPay, card, bank), recorded by the front desk. No online payments.
 */
 
 export const METHODS = ['cash', 'gpay', 'card', 'bank', 'razorpay'] as const;
 export type PaymentMethod = (typeof METHODS)[number];
+export const KINDS = ['advance', 'payment'] as const;
+export type PaymentKind = (typeof KINDS)[number];
 
 export interface Payment {
   id: string;
@@ -15,6 +17,7 @@ export interface Payment {
   place: string;
   amount: number; // rupees; negative = refund
   method: PaymentMethod;
+  kind: PaymentKind;
   note: string;
   providerId: string | null;
   createdBy: string;
@@ -27,6 +30,7 @@ const toPayment = (r: any): Payment => ({
   place: r.place,
   amount: r.amount,
   method: r.method,
+  kind: r.kind || 'payment',
   note: r.note,
   providerId: r.provider_id,
   createdBy: r.created_by,
@@ -46,13 +50,23 @@ export async function paidFor(bookingId: string): Promise<number> {
   return row.paid;
 }
 
-export async function addPayment(p: Omit<Payment, 'id' | 'createdAt' | 'providerId'> & { providerId?: string | null }): Promise<Payment> {
+export async function addPayment(p: Omit<Payment, 'id' | 'createdAt' | 'providerId' | 'kind'> & { providerId?: string | null; kind?: PaymentKind }): Promise<Payment> {
   const [row] = await db()`
-    INSERT INTO payments (id, booking_id, place, amount, method, note, provider_id, created_by)
-    VALUES (${randomUUID()}, ${p.bookingId}, ${p.place}, ${p.amount}, ${p.method}, ${p.note}, ${p.providerId ?? null}, ${p.createdBy})
+    INSERT INTO payments (id, booking_id, place, amount, method, kind, note, provider_id, created_by)
+    VALUES (${randomUUID()}, ${p.bookingId}, ${p.place}, ${p.amount}, ${p.method}, ${p.kind || 'payment'}, ${p.note}, ${p.providerId ?? null}, ${p.createdBy})
     RETURNING *`;
   return toPayment(row);
 }
 
-/* The amount a website booking costs (the server-calculated quote, GST included) */
-export const bookingTotal = (booking: any): number => Number(booking?.estimate?.total) || 0;
+/* What the guest owes: the final amount the desk agreed, else the website's quote (GST included) */
+export const bookingTotal = (booking: any): number =>
+  Number.isInteger(booking?.finalTotal) ? booking.finalTotal : Number(booking?.estimate?.total) || 0;
+
+/* Paid so far against a booking, split into advance and everything else */
+export async function paidSplit(bookingId: string): Promise<{ advance: number; other: number; paid: number }> {
+  const [row] = await db()`
+    SELECT coalesce(sum(amount) FILTER (WHERE kind = 'advance'), 0)::int AS advance,
+           coalesce(sum(amount) FILTER (WHERE kind <> 'advance'), 0)::int AS other
+    FROM payments WHERE booking_id = ${bookingId}`;
+  return { advance: row.advance, other: row.other, paid: row.advance + row.other };
+}

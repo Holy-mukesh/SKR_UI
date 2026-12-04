@@ -68,5 +68,7 @@ CREATE TABLE IF NOT EXISTS payments (
   created_by  text NOT NULL,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
+-- kind: 'advance' (taken when the desk confirms by phone) or 'payment' (anything after, e.g. at check-out)
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'payment';
 CREATE INDEX IF NOT EXISTS payments_booking_idx ON payments (booking_id);
 CREATE INDEX IF NOT EXISTS payments_place_idx   ON payments (place);

@@ -122,7 +122,7 @@ export default function RoomLayout({
       status: 'booked' as const,
       paymentMode: b.paymentMode && b.paymentMode !== 'pending' ? b.paymentMode : 'gpay',
       bookingChannel: 'website' as const,
-      sourceText: `WEBSITE · #${bookingCode(b.id)}${b.paidOnline ? ' · PAID ONLINE' : ''}`,
+      sourceText: `WEBSITE · #${bookingCode(b.id)}`,
       guestName: b.name
     });
 
