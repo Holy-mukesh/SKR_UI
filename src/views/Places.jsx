@@ -12,7 +12,7 @@ const photo = { src: '/assets/about-reception.webp', small: '/assets/about-recep
 /* The three places as a deck of photos that deals itself every 2 seconds, looping round */
 const cards = venues.map(v => (
   <figure className="place-card" key={v.id}>
-    <img src={v.cover.src} alt={v.cover.alt} draggable={false} />
+    <img src={v.cover.src.replace(/\.webp$/, '-sm.webp')} alt={v.cover.alt} draggable={false} decoding="async" />
     <figcaption>
       <small>{v.type}</small>
       <b>{v.name}</b>

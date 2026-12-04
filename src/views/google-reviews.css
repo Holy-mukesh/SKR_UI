@@ -214,12 +214,14 @@
 }
 
 @media (max-width: 600px) {
+  .rhero__bounce { max-width: 100%; }
   .rhero__bounce .bounce-cards {
-    width: 300px !important;
-    height: 280px !important;
-    --bounce-cards-width: 260px !important;
-    --bounce-cards-height: 250px !important;
+    width: min(320px, 100%) !important;
+    height: 290px !important;
+    --bounce-cards-width: 236px !important;
+    --bounce-cards-height: 270px !important;
   }
+  .gcard-bounce__text { font-size: 13px; }
 }
 
 /* =========================================================================
