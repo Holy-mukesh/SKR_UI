@@ -5,6 +5,9 @@ import { placePath } from '../data/pages';
 import Lines from './Lines';
 import SiteLink from './SiteLink';
 
+// 640–720px copies of the photos for phones
+const small = path => path.replace(/\.webp$/, '-sm.webp');
+
 /*
   Home page only (moves on by itself every 3.5 seconds): one place at a time as a card in the middle, with the
   neighbouring places as open panels on either side whose lines run out to the
@@ -73,11 +76,14 @@ export default function PlacesCarousel() {
       <SiteLink
         to={placePath(v.id)}
         className={`pcar__media${v.cover.homeWhole ? ' pcar__media--whole' : ''}`}
-        style={v.cover.homeWhole ? { '--photo': `url(${v.cover.home})` } : undefined}
+        style={v.cover.homeWhole ? { '--photo': `url(${small(v.cover.home)})` } : undefined}
         tabIndex={-1}
         aria-hidden="true"
       >
-        <img src={v.cover.home ?? v.cover.wide} alt="" />
+        <picture>
+          <source media="(max-width: 700px)" srcSet={small(v.cover.home ?? v.cover.wide)} />
+          <img src={v.cover.home ?? v.cover.wide} alt="" decoding="async" />
+        </picture>
       </SiteLink>
       <div className="pcar__body">
         <span className="pcar__type">{v.num} · {v.type}</span>
@@ -105,13 +111,15 @@ export default function PlacesCarousel() {
       {/* Every place's photo is stacked behind; only the current one shows (and the outgoing one while it slides away) */}
       <div className="pcar__bg" aria-hidden="true">
         {venues.map((p, i) => (
-          <img
-            key={p.id}
-            src={p.cover.home ?? p.cover.wide}
-            alt=""
-            loading="lazy"
-            className={i === active ? 'is-on' : leaving?.index === i ? 'is-out' : ''}
-          />
+          <picture key={p.id}>
+            <source media="(max-width: 700px)" srcSet={small(p.cover.home ?? p.cover.wide)} />
+            <img
+              src={p.cover.home ?? p.cover.wide}
+              alt=""
+              decoding="async"
+              className={i === active ? 'is-on' : leaving?.index === i ? 'is-out' : ''}
+            />
+          </picture>
         ))}
       </div>
 

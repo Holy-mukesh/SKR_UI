@@ -30,7 +30,7 @@
 *::before,
 *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
@@ -45,7 +45,7 @@ body {
   font-variant-numeric: lining-nums;
   font-feature-settings: "lnum" 1, "onum" 0;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img { display: block; max-width: 100%; }
@@ -828,7 +828,7 @@ main { position: relative; z-index: 2; pointer-events: none; }
 }
 
 /* ---------- Home: nearby ---------- */
-.nearby { padding: 0 var(--gutter); margin-top: calc(var(--section) * 1.5); }
+.nearby { padding: 0 var(--gutter); margin-top: 0; }
 .nearby__head { margin-bottom: clamp(40px, 5vw, 64px); }
 .nearby__towns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px); }
 .town {
@@ -2841,7 +2841,6 @@ button.rs-field:hover, .rs-dates.is-open .rs-field { border-color: var(--gold); 
   .rs { padding-top: 92px; padding-bottom: 110px; }
   .rs-main { grid-template-columns: 1fr; }
   .rs-sum { position: static; }
-  .rs-places { grid-template-columns: repeat(3, minmax(170px, 1fr)); overflow-x: auto; scrollbar-width: none; }
   .rs-mbar {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
@@ -2858,4 +2857,52 @@ button.rs-field:hover, .rs-dates.is-open .rs-field { border-color: var(--gold); 
   .rs-field--guests { grid-template-columns: 1fr auto; align-items: center; }
   .rs-dates__drop .cal__months { grid-template-columns: 1fr; }
   .rs-dates__drop .cal { padding: 14px; }
+}
+
+/* Thank-you after a booking request */
+.rs-done { max-width: 620px; margin: 10px auto 0; padding: clamp(22px, 5vw, 40px); text-align: center; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.03); }
+.rs-done__tick { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(110, 190, 130, 0.15); color: #7fd197; font-size: 28px; }
+.rs-done h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 5vw, 38px); margin: 14px 0 8px; }
+.rs-done__lead { margin: 0 auto 20px; max-width: 460px; color: var(--ivory); line-height: 1.6; }
+.rs-done__list { margin: 0 0 18px; display: grid; gap: 8px; text-align: left; padding: 16px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.rs-done__list > div { display: flex; justify-content: space-between; gap: 14px; font-size: 14px; }
+.rs-done__list dt { color: var(--muted); }
+.rs-done__list dd { margin: 0; text-align: right; }
+.rs-done__id { font-family: ui-monospace, Consolas, monospace; font-size: 17px; letter-spacing: 0.1em; color: var(--gold); }
+.rs-done__help { margin: 0 0 20px; font-size: 14px; color: var(--muted); line-height: 1.6; }
+.rs-done__help a { color: var(--gold); }
+.rs-done__actions { display: grid; gap: 10px; max-width: 320px; margin: 0 auto; }
+.rs-done__actions .rs-pay { display: block; text-decoration: none; }
+.rs-again { padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--ivory); font: inherit; font-size: 14px; cursor: pointer; }
+.rs-again:hover { border-color: var(--gold); }
+
+/* Phones: all three places side by side as small tiles, nothing hidden off-screen */
+@media (max-width: 900px) {
+  .rs-places { grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; gap: 8px; }
+  .rs-place { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; text-align: center; }
+  .rs-place img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  .rs-place b { font-size: 14px; }
+  .rs-place small { font-size: 11px; white-space: normal; }
+}
+@media (max-width: 380px) {
+  .rs-place b { font-size: 12.5px; }
+  .rs-place small { display: none; }
+}
+
+/* Phones: grain stays inside the screen and does not animate (no sideways scroll, less work) */
+@media (max-width: 900px) {
+  .grain { inset: 0; animation: none; }
+}
+
+/* picture wrappers must not change how the photos lay out */
+.pcar__bg picture, .pcar__media picture, .place__media picture { display: contents; }
+/* Phones: no blur on the full-screen backdrop (blur is the slowest thing on cheap phones) */
+@media (max-width: 900px) {
+  .pcar__bg img { filter: saturate(0.9) brightness(0.3); }
+}
+
+/* Phones: swap live blurs for plain dark fills (blurring what scrolls under them is costly on cheap phones) */
+@media (max-width: 900px) {
+  .nav.is-solid { background: rgba(8, 7, 6, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .stage__layer--blur, .backdrop__layer--blur { filter: blur(4px); }
 }

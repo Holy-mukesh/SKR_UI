@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useSite } from '../site';
-import { venues, rupees } from '../data/venues';
+import { venues, rupees, contact } from '../data/venues';
+import { bookingCode } from '../lib/booking-code';
 import { policyPath } from '../data/policies';
 import { api } from '../lib/api';
 import { fetchAvailability } from '../lib/availability';
@@ -58,7 +58,6 @@ function RoomPhotos({ photos, name }) {
 
 export default function Reserve() {
   const { location, setLocation, setStay } = useSite();
-  const router = useRouter();
   const venue = venues.find(v => v.booking === location) ?? venues[0];
   const nightWord = venue.id === 'kochadai' ? 'day' : 'night';
 
@@ -70,7 +69,7 @@ export default function Reserve() {
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [opening, setOpening] = useState(false); // request saved: opening the guest's confirmation page
+  const [done, setDone] = useState(null); // the request just sent: shown as a thank-you instead of the form
   const [availAll, setAvailAll] = useState({}); // place id → { from, free } (or { error })
   const [datesOpen, setDatesOpen] = useState(false);
   const datesRef = useRef(null);
@@ -164,8 +163,16 @@ export default function Reserve() {
         method: 'POST',
         body: { name: name.trim(), phone: phone.trim(), place: venue.id, room: chosen.room.id, rooms, guests, arrival, departure }
       });
-      setOpening(true);
-      router.push(`/booking/${created.id}`); // the guest's booking page, with the booking ID
+      setDone({
+        code: bookingCode(created.id),
+        name: name.trim(),
+        place: venue.booking,
+        room: rooms > 1 ? `${rooms} × ${chosen.room.name}` : chosen.room.name,
+        arrival,
+        departure
+      });
+      setName(''); setPhone(''); setDates({ arrival: '', departure: '' }); setRoomId(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setMessage(err.message);
       if (err.status === 409) loadAvailability(venue.id, true);
@@ -178,18 +185,31 @@ export default function Reserve() {
 
   return (
     <section className="rs" id="reserve">
-      {opening && (
-        <div className="pay-wait" role="status" aria-live="polite">
-          <span className="spinner" aria-hidden="true" />
-          <p>Sending your booking request…</p>
-        </div>
-      )}
-
       <header className="rs-head">
         <h1>Book your stay</h1>
         <p>No payment now — send a request and our front desk will call you to confirm · <a href={policyPath('refunds')} target="_blank" rel="noopener">Free cancellation up to 7 days before arrival</a></p>
       </header>
 
+      {done ? (
+        <div className="rs-done" role="status">
+          <span className="rs-done__tick" aria-hidden="true">✓</span>
+          <h2>Thank you, {done.name}!</h2>
+          <p className="rs-done__lead">Your booking request has been sent. Our front desk will contact you soon on the number you gave to confirm your stay.</p>
+          <dl className="rs-done__list">
+            <div><dt>Booking ID</dt><dd className="rs-done__id">{done.code}</dd></div>
+            <div><dt>Stay</dt><dd>{done.room} · {done.place}</dd></div>
+            <div><dt>Dates</dt><dd>{fmt(done.arrival)} – {fmt(done.departure)}</dd></div>
+          </dl>
+          <p className="rs-done__help">
+            For further enquiries, message us on WhatsApp or call{' '}
+            <a href={`tel:${contact.phones[0].replace(/\s/g, '')}`}>{contact.phones[0]}</a>. Please quote your booking ID.
+          </p>
+          <div className="rs-done__actions">
+            <a className="rs-pay" href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(`Hello SKR Sivabhagya, I sent a booking request (ID ${done.code}).`)}`} target="_blank" rel="noopener">Chat on WhatsApp</a>
+            <button type="button" className="rs-again" onClick={() => setDone(null)}>Make another booking</button>
+          </div>
+        </div>
+      ) : (<>
       {/* Where, when, who */}
       <div className="rs-bar">
         <div className="rs-places" role="radiogroup" aria-label="Place">
@@ -335,7 +355,7 @@ export default function Reserve() {
           <p className="rs-msg" role="status" aria-live="polite">{message}</p>
 
           <button type="submit" className="rs-pay" disabled={sending}>
-            {sending ? 'Sending…' : price ? `Request booking · ${rupees(price.total)}` : 'Request booking'}
+            {sending ? 'Sending…' : 'Request booking'}
           </button>
           <p className="rs-fine">
             No payment now — pay at the hotel. Our desk will call you to confirm.{' '}
@@ -354,6 +374,7 @@ export default function Reserve() {
           <button type="button" onClick={() => detailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Continue</button>
         </div>
       )}
+      </>)}
     </section>
   );
 }

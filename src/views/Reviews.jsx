@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { gsap, useGSAP, reduceMotion } from '../motion';
 import { useSite } from '../site';
 import Page from '../components/Page';
@@ -50,7 +50,21 @@ const GOOGLE_REVIEWS = [
 
 /* ---------- Opening: heading beside the Google Maps BounceCards ---------- */
 
+// Phones get a tighter fan so all three cards fit inside the screen
+function usePhone() {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 600px)');
+    const update = () => setPhone(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return phone;
+}
+
 function Scoreboard({ onWrite }) {
+  const phone = usePhone();
   // When a bounce card is clicked, open that review's Google Maps page
   const handleCardClick = (index, item) => {
     const target = item || GOOGLE_REVIEWS[index];
@@ -76,15 +90,15 @@ function Scoreboard({ onWrite }) {
       <div className="rhero__bounce" aria-label="Google Maps Reviews Stack">
         <BounceCards
           items={GOOGLE_REVIEWS}
-          containerWidth={570}
-          containerHeight={375}
-          cardWidth={335}
-          cardHeight={290}
-          spread={108}
-          rotation={6.5}
+          containerWidth={phone ? 320 : 570}
+          containerHeight={phone ? 290 : 375}
+          cardWidth={phone ? 236 : 335}
+          cardHeight={phone ? 270 : 290}
+          spread={phone ? 38 : 108}
+          rotation={phone ? 4 : 6.5}
           arc={0}
-          pushDistance={160}
-          hoverScale={1.07}
+          pushDistance={phone ? 60 : 160}
+          hoverScale={phone ? 1.03 : 1.07}
           bounciness={0.62}
           animationDelay={0.45}
           animationStagger={0.09}
