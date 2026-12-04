@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { paidFor } from '@/lib/server/payments';
 import { verifyAdmin, canAccess } from '@/lib/server/auth';
 import { getStore, withPlaceLock } from '@/lib/server/store';
 import { STATUSES, assertFree, assignRooms } from '@/lib/server/validation';
@@ -32,6 +33,25 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON.' }, { status: 400 });
+  }
+
+  // The desk can set the final amount agreed with the guest (null goes back to the website's estimate)
+  if (body && 'finalTotal' in body) {
+    const value = body.finalTotal;
+    if (value !== null && (!Number.isInteger(value) || value < 0 || value > 10_000_000)) {
+      return NextResponse.json({ error: 'Enter the final amount in whole rupees.' }, { status: 400 });
+    }
+    const current = await store.bookings.get(id);
+    if (!current) return NextResponse.json({ error: 'Booking not found.' }, { status: 404 });
+    if (!canAccess(user, current.place)) {
+      return NextResponse.json({ error: 'This record belongs to another property.' }, { status: 403 });
+    }
+    const paid = await paidFor(id);
+    if (value !== null && value < paid) {
+      return NextResponse.json({ error: `The guest has already paid ${'₹' + paid.toLocaleString('en-IN')} — the final amount can't be less than that.` }, { status: 409 });
+    }
+    const updated = await store.bookings.update(id, { finalTotal: value, updatedAt: new Date().toISOString() } as any);
+    return NextResponse.json(updated);
   }
 
   const { status } = body || {};

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStore } from '@/lib/server/store';
-import { paidFor } from '@/lib/server/payments';
+import { bookingTotal, paidSplit } from '@/lib/server/payments';
 import { bookingCode } from '@/lib/booking-code';
 
 /*
@@ -26,7 +26,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       departure: b.departure,
       guests: b.guests,
       estimate: b.estimate,
-      paid: await paidFor(b.id),
+      total: bookingTotal(b),
+      ...(await paidSplit(b.id)),
       status: b.status,
       createdAt: b.createdAt
     },

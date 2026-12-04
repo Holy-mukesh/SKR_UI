@@ -168,9 +168,15 @@ function Dashboard({ user, onSignedOut }) {
     }
   };
 
-  const recordPayment = async (b, amount, method, note) => {
-    const saved = await api('/admin/payments', { method: 'POST', body: { bookingId: b.id, amount, method, note } });
+  const recordPayment = async (b, amount, method, note, kind) => {
+    const saved = await api('/admin/payments', { method: 'POST', body: { bookingId: b.id, amount, method, note, kind } });
     setPayments(list => [saved, ...list]);
+  };
+
+  // The final amount agreed with the guest (null = the website's estimate)
+  const setFinalTotal = async (b, finalTotal) => {
+    const updated = await api(`/admin/bookings/${b.id}`, { method: 'PATCH', body: { finalTotal } });
+    setBookings(list => list.map(x => (x.id === b.id ? updated : x)));
   };
 
   const deleteBooking = async b => {
@@ -260,7 +266,7 @@ function Dashboard({ user, onSignedOut }) {
         ) : (
           <>
             {subpath === '' && <Overview reviews={reviews} bookings={bookings} reservations={reservations} />}
-            {subpath === 'bookings' && <Bookings bookings={bookings} payments={payments} onStatus={setStatus} onDelete={deleteBooking} onPay={recordPayment} />}
+            {subpath === 'bookings' && <Bookings bookings={bookings} payments={payments} onStatus={setStatus} onDelete={deleteBooking} onPay={recordPayment} onFinal={setFinalTotal} />}
             {subpath === 'room-layout' && <RoomLayout bookings={bookings} blocks={blocks} reservations={reservations} onBookSuccess={refresh} onError={guard} />}
             {subpath === 'insights' && <Insights reservations={reservations} bookings={bookings} onDeleteReservation={deleteReservation} />}
             {subpath === 'availability' && <Availability bookings={bookings} blocks={blocks} reservations={reservations} onAdd={addBlock} onDelete={deleteBlock} onError={guard} />}
@@ -375,26 +381,60 @@ function Overview({ reviews, bookings }) {
 
 const METHOD_LABEL = { cash: 'Cash', gpay: 'GPay', card: 'Card', bank: 'Bank transfer', };
 
-/* Total, paid so far and balance for one booking, with a small form to record a desk payment */
-function PaymentCell({ booking, paid, history, open, onOpen, onPay }) {
-  const total = booking.estimate?.total || 0;
+/*
+  Money for one booking, as the front desk handles it:
+  the final amount agreed with the guest (starts at the website's estimate), the advance taken
+  when confirming by phone, later payments, and what is still due.
+*/
+function PaymentCell({ booking, history, open, onOpen, onPay, onFinal }) {
+  const estimate = booking.estimate?.total || 0;
+  const total = Number.isInteger(booking.finalTotal) ? booking.finalTotal : estimate;
+  const advance = history.filter(p => p.kind === 'advance').reduce((n, p) => n + p.amount, 0);
+  const paid = history.reduce((n, p) => n + p.amount, 0);
   const balance = total - paid;
-  const [amount, setAmount] = useState(String(balance > 0 ? balance : ''));
+
+  const [kind, setKind] = useState('advance');
+  const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('cash');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [finalValue, setFinalValue] = useState(String(total));
 
-  useEffect(() => { if (open) { setAmount(String(balance > 0 ? balance : '')); setErr(''); } }, [open, balance]);
+  // Opening the form: advance first if none yet, otherwise the balance
+  useEffect(() => {
+    if (!open) return;
+    const k = advance > 0 ? 'payment' : 'advance';
+    setKind(k);
+    setAmount(k === 'payment' && balance > 0 ? String(balance) : '');
+    setErr('');
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const state = !total ? null : balance <= 0 ? 'paid' : paid > 0 ? 'part' : 'unpaid';
+
   const submit = async e => {
     e.preventDefault();
     setBusy(true);
     setErr('');
     try {
-      await onPay(Number(amount), method, note.trim());
+      await onPay(Number(amount), method, note.trim(), kind);
       setNote('');
+    } catch (error) {
+      setErr(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveFinal = async e => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    try {
+      const v = finalValue.trim() === '' ? null : Number(finalValue);
+      await onFinal(v === estimate ? null : v);
+      setEditing(false);
     } catch (error) {
       setErr(error.message);
     } finally {
@@ -404,27 +444,56 @@ function PaymentCell({ booking, paid, history, open, onOpen, onPay }) {
 
   return (
     <div className="adm-pay">
-      <div><strong>{total ? rupees(total) : '—'}</strong></div>
+      <dl className="adm-pay__sum">
+        <div>
+          <dt>Final amount</dt>
+          <dd>
+            <strong>{total ? rupees(total) : '—'}</strong>
+            {booking.status !== 'cancelled' && !editing && (
+              <button type="button" className="adm-link" onClick={() => { setFinalValue(String(total)); setEditing(true); setErr(''); }}>Edit</button>
+            )}
+          </dd>
+        </div>
+        {total !== estimate && <div className="adm-pay__muted"><dt>Website estimate</dt><dd>{rupees(estimate)}</dd></div>}
+        <div><dt>Advance paid</dt><dd>{advance ? rupees(advance) : '—'}</dd></div>
+        <div><dt>Total paid</dt><dd>{paid ? rupees(paid) : '—'}</dd></div>
+        <div className="adm-pay__bal"><dt>Balance</dt><dd>{rupees(Math.max(0, balance))}</dd></div>
+      </dl>
+
+      {editing && (
+        <form className="adm-pay__form" onSubmit={saveFinal}>
+          <input type="number" min={paid || 0} step="1" value={finalValue} onChange={e => setFinalValue(e.target.value)} aria-label="Final amount in rupees" required />
+          <button className="adm-btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+          <button type="button" className="adm-link" onClick={() => setEditing(false)}>Cancel</button>
+        </form>
+      )}
+
       {state && (
         <span className={`adm-pay__tag adm-pay__tag--${state}`}>
-          {state === 'paid' ? 'Paid' : state === 'part' ? `Paid ${rupees(paid)} · due ${rupees(balance)}` : 'Unpaid'}
+          {state === 'paid' ? 'Fully paid' : state === 'part' ? (advance && paid === advance ? 'Advance paid' : 'Part paid') : 'Nothing paid yet'}
         </span>
       )}
+
       {history.length > 0 && (
         <ul className="adm-pay__list">
           {history.map(p => (
             <li key={p.id} title={`Recorded by ${p.createdBy}${p.note ? ` — ${p.note}` : ''}`}>
-              {rupees(p.amount)} · {METHOD_LABEL[p.method] || p.method} · {stamp(p.createdAt)}
+              {p.kind === 'advance' ? 'Advance' : 'Payment'} {rupees(p.amount)} · {METHOD_LABEL[p.method] || p.method} · {stamp(p.createdAt)}
             </li>
           ))}
         </ul>
       )}
+
       {balance > 0 && booking.status !== 'cancelled' && (
-        <button type="button" className="adm-link" onClick={onOpen}>{open ? 'Close' : 'Record payment'}</button>
+        <button type="button" className="adm-link" onClick={onOpen}>{open ? 'Close' : advance ? 'Record payment' : 'Record advance / payment'}</button>
       )}
       {open && (
         <form className="adm-pay__form" onSubmit={submit}>
-          <input type="number" min="1" max={balance} step="1" value={amount} onChange={e => setAmount(e.target.value)} aria-label="Amount in rupees" required />
+          <select value={kind} onChange={e => { setKind(e.target.value); if (e.target.value === 'payment') setAmount(String(balance)); }} aria-label="Type of payment">
+            <option value="advance">Advance</option>
+            <option value="payment">Payment</option>
+          </select>
+          <input type="number" min="1" max={balance} step="1" value={amount} onChange={e => setAmount(e.target.value)} placeholder="₹ amount" aria-label="Amount in rupees" required />
           <select value={method} onChange={e => setMethod(e.target.value)} aria-label="Paid by">
             <option value="cash">Cash</option>
             <option value="gpay">GPay / UPI</option>
@@ -433,20 +502,15 @@ function PaymentCell({ booking, paid, history, open, onOpen, onPay }) {
           </select>
           <input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="Note (optional)" aria-label="Note" />
           <button className="adm-btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-          {err && <p className="adm-error adm-pay__err">{err}</p>}
         </form>
       )}
+      {err && <p className="adm-error adm-pay__err">{err}</p>}
     </div>
   );
 }
 
-function Bookings({ bookings, payments = [], onStatus, onDelete, onPay }) {
+function Bookings({ bookings, payments = [], onStatus, onDelete, onPay, onFinal }) {
   const [paying, setPaying] = useState(null); // booking id whose payment form is open
-  const paidBy = useMemo(() => {
-    const m = {};
-    for (const p of payments) m[p.bookingId] = (m[p.bookingId] || 0) + p.amount;
-    return m;
-  }, [payments]);
   const venues = useAdminVenues();
   const [status, setStatus] = useState('all');
   const [location, setLocation] = useState('all');
@@ -513,11 +577,11 @@ function Bookings({ bookings, payments = [], onStatus, onDelete, onPay }) {
                   <td className="adm-nowrap">
                     <PaymentCell
                       booking={b}
-                      paid={paidBy[b.id] || 0}
                       history={payments.filter(p => p.bookingId === b.id)}
                       open={paying === b.id}
                       onOpen={() => setPaying(paying === b.id ? null : b.id)}
-                      onPay={async (amount, method, note) => { await onPay(b, amount, method, note); setPaying(null); }}
+                      onPay={async (amount, method, note, kind) => { await onPay(b, amount, method, note, kind); setPaying(null); }}
+                      onFinal={value => onFinal(b, value)}
                     />
                   </td>
                   <td>

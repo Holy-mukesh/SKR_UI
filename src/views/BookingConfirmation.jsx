@@ -36,7 +36,8 @@ export default function BookingConfirmation({ id }) {
   const venue = b && venues.find(v => v.id === b.place);
   const [label, tone] = (b && STATUS[b.status]) || ['', ''];
   const est = b?.estimate || {};
-  const due = b ? Math.max(0, (est.total || 0) - b.paid) : 0;
+  const total = b ? b.total ?? est.total ?? 0 : 0;
+  const due = b ? Math.max(0, total - b.paid) : 0;
   const unit = b?.place === 'kochadai' ? 'day' : 'night';
 
   return (
@@ -109,8 +110,10 @@ export default function BookingConfirmation({ id }) {
                 <tfoot>
                   <tr><td colSpan={3}>Subtotal</td><td className="num">{rupees(est.subtotal || 0)}</td></tr>
                   <tr><td colSpan={3}>GST @ {Math.round((est.gstRate || 0) * 100)}%</td><td className="num">{rupees(est.gst || 0)}</td></tr>
-                  <tr className="bill__grand"><td colSpan={3}>Total</td><td className="num">{rupees(est.total || 0)}</td></tr>
-                  {b.paid > 0 && <tr><td colSpan={3}>Paid at the hotel</td><td className="num">− {rupees(b.paid)}</td></tr>}
+                  <tr className={total === est.total ? 'bill__grand' : undefined}><td colSpan={3}>{total === est.total ? 'Total' : 'Estimate'}</td><td className="num">{rupees(est.total || 0)}</td></tr>
+                  {total !== est.total && <tr className="bill__grand"><td colSpan={3}>Final amount (agreed with the hotel)</td><td className="num">{rupees(total)}</td></tr>}
+                  {b.advance > 0 && <tr><td colSpan={3}>Advance paid</td><td className="num">− {rupees(b.advance)}</td></tr>}
+                  {b.other > 0 && <tr><td colSpan={3}>Paid at the hotel</td><td className="num">− {rupees(b.other)}</td></tr>}
                   <tr className="bill__due"><td colSpan={3}>{due > 0 ? 'Payable at the hotel' : 'Balance due'}</td><td className="num">{rupees(due)}</td></tr>
                 </tfoot>
               </table>
