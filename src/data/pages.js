@@ -16,3 +16,4 @@ export const labelFor = path =>
 /* A nav item stays lit on its sub-pages too (Places → /places/kodaikanal) */
 export const isActive = (path, pathname) =>
   path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`);
+//asfd
