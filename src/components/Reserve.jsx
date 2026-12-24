@@ -59,7 +59,7 @@ function RoomPhotos({ photos, name }) {
 export default function Reserve() {
   const { location, setLocation, setStay } = useSite();
   const venue = venues.find(v => v.booking === location) ?? venues[0];
-  const nightWord = venue.id === 'kochadai' ? 'day' : 'night';
+  const nightWord = 'night';
 
   const [dates, setDates] = useState({ arrival: '', departure: '' });
   const [guests, setGuests] = useState(2);

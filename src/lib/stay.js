@@ -64,7 +64,7 @@ export function freeForStay(nights, from, arrival, departure) {
   Numbers run through the floor's room types in order (e.g. 2 suites = 201–202, then deluxe 203–206).
   Pass roomId to get only that type's numbers.
 */
-const FLOOR_NO = { first: 1, second: 2, third: 3, fourth: 4, terrace: 5, house: 1 };
+const FLOOR_NO = { first: 1, second: 2, third: 3, fourth: 4, terrace: 5 };
 export const floorPrefix = floorId => (FLOOR_NO[floorId] || 1) * 100;
 
 export function roomNumbers(floor, roomId) {

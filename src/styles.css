@@ -452,7 +452,7 @@ main { position: relative; z-index: 2; pointer-events: none; }
 
 .places {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: clamp(14px, 1.6vw, 24px);
   padding: 0 var(--gutter);
 }
@@ -733,7 +733,7 @@ main { position: relative; z-index: 2; pointer-events: none; }
   font-size: clamp(15px, 1.15vw, 17px);
   line-height: 1.6;
   color: #5b544a;
-  /* every card gets the same 3-line text block, so all three places are the same size */
+  /* every card gets the same 3-line text block, so both places are the same size */
   height: calc(3 * 1.6em);
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1264,7 +1264,7 @@ main { position: relative; z-index: 2; pointer-events: none; }
 
 .footer__cols {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 40px;
   margin: clamp(60px, 10vh, 100px) 0 clamp(50px, 8vh, 80px);
   padding-top: 50px;
@@ -2138,9 +2138,11 @@ main { position: relative; z-index: 2; pointer-events: none; }
 }
 .venue__back::before { content: "← "; }
 
-/* Two boxes ("our other addresses") sit wider and shorter */
+/* One or two boxes ("our other address" / our two addresses) sit wider and shorter */
 .places--pair { grid-template-columns: repeat(2, 1fr); }
 .places--pair .place { aspect-ratio: 3 / 2; }
+.places--single { grid-template-columns: 1fr; }
+.places--single .place { aspect-ratio: 2.2 / 1; max-height: 560px; }
 
 .footer__cols h4 a { transition: color 0.3s; }
 .footer__cols h4 a:hover { color: var(--gold); }
@@ -2508,8 +2510,8 @@ main { position: relative; z-index: 2; pointer-events: none; }
   .nav__links { display: none; }
   .nav__toggle { display: block; }
 
-  .places, .places--pair { grid-template-columns: 1fr; }
-  .places--pair .place { aspect-ratio: 16 / 11; }
+  .places, .places--pair, .places--single { grid-template-columns: 1fr; }
+  .places--pair .place, .places--single .place { aspect-ratio: 16 / 11; max-height: none; }
   .place { aspect-ratio: 16 / 11; }
   /* carousel: card fills the width; the side panels shrink to arrow strips */
   .pcar__stage { grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 10px; }
@@ -2702,7 +2704,7 @@ main { position: relative; z-index: 2; pointer-events: none; }
 
 /* where / when / who */
 .rs-bar { display: grid; gap: 12px; margin-bottom: 26px; }
-.rs-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rs-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .rs-place {
   display: flex; align-items: center; gap: 12px; padding: 8px; text-align: left;
   border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.02); color: inherit; cursor: pointer;
@@ -2876,9 +2878,9 @@ button.rs-field:hover, .rs-dates.is-open .rs-field { border-color: var(--gold); 
 .rs-again { padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--ivory); font: inherit; font-size: 14px; cursor: pointer; }
 .rs-again:hover { border-color: var(--gold); }
 
-/* Phones: all three places side by side as small tiles, nothing hidden off-screen */
+/* Phones: both places side by side as small tiles, nothing hidden off-screen */
 @media (max-width: 900px) {
-  .rs-places { grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; gap: 8px; }
+  .rs-places { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; gap: 8px; }
   .rs-place { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; text-align: center; }
   .rs-place img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
   .rs-place b { font-size: 14px; }

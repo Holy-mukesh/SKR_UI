@@ -15,7 +15,7 @@ import './admin.css';
   Admin dashboard at /admin.
   Sign-in is checked by the server against the admins table (scripts/db.mjs admin …); the session lives in an
   HttpOnly cookie, so nothing secret is stored in the browser. A property admin only sees their own property;
-  the superadmin sees all three. Every change goes straight to the server,
+  the superadmin sees both. Every change goes straight to the server,
   so it shows on the public site for everyone.
 */
 

@@ -77,8 +77,7 @@ export default function RoomLayout({
     second: 2,
     third: 3,
     fourth: 4,
-    terrace: 5,
-    house: 1
+    terrace: 5
   };
   const prefix = (floorIndexMap[floorId] || 1) * 100;
 

@@ -11,7 +11,7 @@ export const policies = [
     slug: 'terms',
     title: 'Terms & Conditions',
     sections: [
-      ['About us', 'This website is run by SKR Sivabhagya, which operates the Kodaikanal Adventure Resort, the Aarapalayam hotel in Madurai and the Kochadai service apartments in Madurai. By booking through this site you agree to these terms.'],
+      ['About us', 'This website is run by SKR Sivabhagya, which operates the Kodaikanal Adventure Resort and the Aarapalayam hotel in Madurai. By booking through this site you agree to these terms.'],
       ['Bookings', 'Bookings made on this website are requests. No payment is taken online. Our front desk calls you to confirm, and your booking is confirmed only after that call. Payment is made at the hotel. Prices shown are estimates and include GST unless stated otherwise.'],
       ['Check-in and stay', 'Standard check-in is 12:00 noon and check-out is 11:00 am. A valid government photo ID is required for every adult guest at check-in. Extra guests, early check-in or late check-out are subject to availability and may be charged.'],
       ['Conduct and damage', 'Guests are responsible for any damage to the property caused during their stay. We may refuse or end a stay, without refund, for unlawful or unsafe behaviour.'],
@@ -49,8 +49,7 @@ export const policies = [
       ['Phone', contact.phones.join('  ·  ')],
       ['Email', contact.email],
       ['Kodaikanal', 'Adventure Resort, Kodaikanal, Tamil Nadu'],
-      ['Aarapalayam', '47, D.D. Main Road, Arappalayam, Madurai 625016, Tamil Nadu'],
-      ['Kochadai', 'Service Apartments, Kochadai, Madurai, Tamil Nadu']
+      ['Aarapalayam', '47, D.D. Main Road, Arappalayam, Madurai 625016, Tamil Nadu']
     ]
   }
 ];

@@ -20,8 +20,7 @@ const tel = p => `tel:${p.replace(/\s/g, '')}`;
 /* Addresses printed on the bill, per property */
 const ADDRESS = {
   kodaikanal: 'Adventure Resort, Vilpatti, Kodaikanal, Tamil Nadu',
-  arapalayam: '47, D.D. Main Road, Arappalayam, Madurai 625016, Tamil Nadu',
-  kochadai: 'Annai Bharath community, Kochadai, Madurai, Tamil Nadu'
+  arapalayam: '47, D.D. Main Road, Arappalayam, Madurai 625016, Tamil Nadu'
 };
 
 /* /booking/<id> — the guest's booking confirmation, laid out as a bill to save, print or screenshot */
@@ -38,7 +37,7 @@ export default function BookingConfirmation({ id }) {
   const est = b?.estimate || {};
   const total = b ? b.total ?? est.total ?? 0 : 0;
   const due = b ? Math.max(0, total - b.paid) : 0;
-  const unit = b?.place === 'kochadai' ? 'day' : 'night';
+  const unit = 'night';
 
   return (
     <Page>

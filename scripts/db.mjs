@@ -4,14 +4,14 @@
     node --env-file=.env scripts/db.mjs import   copies data/db.json into Neon (skips ids already there)
     node --env-file=.env scripts/db.mjs admin <username> <password> [place]
         creates an admin, or changes their password and property.
-        place: kodaikanal | arapalayam | kochadai — leave it out for a superadmin (all properties).
+        place: kodaikanal | arapalayam — leave it out for a superadmin (all properties).
 */
 import { randomBytes, scryptSync } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postgres from 'postgres';
 
-const PLACES = ['kodaikanal', 'arapalayam', 'kochadai'];
+const PLACES = ['kodaikanal', 'arapalayam'];
 
 /* Same format the server checks in src/lib/server/auth.ts: scrypt$<salt>$<hash> */
 const hashPassword = password => {

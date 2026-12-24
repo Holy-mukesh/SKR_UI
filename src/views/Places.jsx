@@ -9,7 +9,7 @@ import { venues } from '../data/venues';
 // The reception wall from the About page, shown at half strength
 const photo = { src: '/assets/about-reception.webp', small: '/assets/about-reception-sm.webp' };
 
-/* The three places as a deck of photos that deals itself every 2 seconds, looping round */
+/* The two places as a deck of photos that deals itself every 2 seconds, looping round */
 const cards = venues.map(v => (
   <figure className="place-card" key={v.id}>
     <img src={v.cover.src.replace(/\.webp$/, '-sm.webp')} alt={v.cover.alt} draggable={false} decoding="async" />
@@ -29,7 +29,7 @@ export default function Places() {
         <PageHeader
           tall
           eyebrow="Our Places"
-          lines={['Three addresses.', <em>One welcome.</em>]}
+          lines={['Two addresses.', <em>One welcome.</em>]}
           intro="From the cool of the Kodaikanal Hills to the heart of the temple city — choose the stay that suits your journey."
           aside={
             <div className="places-stack">

@@ -7,7 +7,7 @@ import { gsap, useGSAP, reduceMotion } from '../motion';
 */
 const WORDS = [
   'From', 'the', 'mist', 'of', 'the', ['Kodaikanal Hills'], 'to', 'the', 'temple', 'lamps', 'of', ['Madurai'], '—',
-  'three', 'addresses,', 'and', 'one', 'way', 'of', ['keeping guests.']
+  'two', 'addresses,', 'and', 'one', 'way', 'of', ['keeping guests.']
 ];
 
 export default function Statement() {

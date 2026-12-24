@@ -1,4 +1,4 @@
-import { kodaikanalPhotos, arapalayamPhotos, kochadaiPhotos } from './photos.js';
+import { kodaikanalPhotos, arapalayamPhotos } from './photos.js';
 
 const maps = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
@@ -111,38 +111,6 @@ export const venues = [
     googleRating: 4.6,
     googleReviewCount: 312,
     photos: arapalayamPhotos
-  },
-  {
-    id: 'kochadai',
-    num: 'III',
-    name: 'Kochadai',
-    area: 'Madurai · Kochadai',
-    type: 'Service Apartment',
-    booking: 'Madurai — Kochadai',
-    cover: { src: '/assets/gallery/kochadai/cover.webp', wide: '/assets/gallery/kochadai/cover-wide.webp', alt: 'The Kochadai service apartment building lit up at dusk' },
-    desc: 'A private, fully equipped home in the Annai Bharath community — for families and groups who want the freedom of a house with the care of a hotel.',
-    stats: [['3', 'Bedrooms'], ['1', 'Jacuzzi'], ['₹13,000', 'Per day + taxes']],
-    facts: [
-      ['Community', 'Annai Bharath community, Kochadai'],
-      ['Spaces', '3 bedrooms, 1 hall, 1 kitchen'],
-      ['Leisure', 'Jacuzzi, garden area, party area & terrace view point'],
-      ['Arrival', 'Car portico'],
-      ['Please note', 'No swimming pool']
-    ],
-    rooms: [
-      { id: 'apartment', name: 'Entire Apartment', note: '3 bedrooms, hall, kitchen, garden, terrace & jacuzzi', price: 13000, unit: 'per day + taxes', sleeps: 8,
-        bed: '3 bedrooms', features: ['Kitchen', 'Jacuzzi', 'Garden', 'Terrace', 'Car portico', 'Whole house to yourselves'], photos: [3, 9, 4, 10, 11, 1] }
-    ],
-    inventory: [
-      { id: 'house', name: 'Whole house', rooms: { apartment: 1 } }
-    ],
-    backdrop: { src: '/assets/gallery/kochadai/backdrop.webp', small: '/assets/gallery/kochadai/backdrop-sm.webp', position: '30% 50%' },
-    pin: { lat: 9.9405, lng: 78.084, label: 'Annai Bharath community, Kochadai' },
-    directions: maps('Kochadai, Madurai, Tamil Nadu'),
-    googleReviewUrl: 'https://www.google.com/maps/place/SKR+SIVABHAGYA/@9.9429466,78.067811,17z/data=!4m8!3m7!1s0x3b00cf0022d0d7ff:0x701be1b3a5a02a44!8m2!3d9.9429466!4d78.0703859!9m1!1b1!16s%2Fg%2F11w580wsq3?entry=ttu',
-    googleRating: 4.9,
-    googleReviewCount: 96,
-    photos: kochadaiPhotos
   }
 ];
 

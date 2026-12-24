@@ -113,7 +113,7 @@ export default function About() {
           hero
           eyebrow="About Us"
           lines={[<>The House of <em>Sivabhagya.</em></>]}
-          intro="Three addresses, one way of welcoming you — warm, attentive and unhurried."
+          intro="Two addresses, one way of welcoming you — warm, attentive and unhurried."
         />
         <Legacy />
         <Motif />

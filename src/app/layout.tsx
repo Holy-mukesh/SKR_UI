@@ -4,7 +4,7 @@ import SiteShell from '@/components/SiteShell';
 
 export const metadata: Metadata = {
   title: 'SKR — Sivabhagya | Hotels in Kodaikanal & Madurai',
-  description: 'SKR Sivabhagya — an adventure resort in Kodaikanal, a business class hotel in Aarapalayam and service apartments in Kochadai, Madurai.',
+  description: 'SKR Sivabhagya — an adventure resort in Kodaikanal and a business class hotel in Aarapalayam, Madurai.',
   icons: {
     icon: '/assets/favicon.png'
   }

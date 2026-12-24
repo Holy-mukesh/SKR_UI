@@ -33,24 +33,12 @@ const GOOGLE_REVIEWS = [
     avatarBg: '#a142f4', // Google Purple
     text: 'A breathtaking mountain retreat atop Vilpatti hills! Watching the mist roll over the valley from the balcony was pure magic. Clean luxurious suites and warm food.',
     url: 'https://www.google.com/maps/place/SKR+SIVABHAGYA+Adventure+Resort/@10.275755,77.4966797,17z/data=!4m11!3m10!1s0x3b0767c6824f7c35:0x4972e034b1048c72!5m2!4m1!1i2!8m2!3d10.275755!4d77.4992546!9m1!1b1!16s%2Fg%2F11nvz6zj9b?entry=ttu'
-  },
-  {
-    id: 'g-kochadai',
-    venueId: 'kochadai',
-    venueName: 'SKR Service Apartments',
-    location: 'Kochadai, Madurai',
-    rating: 5,
-    author: 'Venkatesh Raman',
-    date: '3 weeks ago',
-    avatarBg: '#0d652d', // Google Green
-    text: 'Perfect home-like stay for our whole family in Kochadai. The jacuzzi, open garden terrace, and 3 spacious bedrooms made our reunion memorable. Extremely clean!',
-    url: 'https://www.google.com/maps/place/SKR+SIVABHAGYA/@9.9429466,78.067811,17z/data=!4m8!3m7!1s0x3b00cf0022d0d7ff:0x701be1b3a5a02a44!8m2!3d9.9429466!4d78.0703859!9m1!1b1!16s%2Fg%2F11w580wsq3?entry=ttu'
   }
 ];
 
 /* ---------- Opening: heading beside the Google Maps BounceCards ---------- */
 
-// Phones get a tighter fan so all three cards fit inside the screen
+// Phones get a tighter fan so both cards fit inside the screen
 function usePhone() {
   const [phone, setPhone] = useState(false);
   useEffect(() => {
@@ -97,7 +85,10 @@ function Scoreboard({ onWrite }) {
           spread={phone ? 38 : 108}
           rotation={phone ? 4 : 6.5}
           arc={0}
-          pushDistance={phone ? 60 : 160}
+          pushDistance={phone ? 60 : 120}
+          transformStyles={phone
+            ? ['rotate(-4deg) translate(-42px, 0px)', 'rotate(4deg) translate(42px, 0px)']
+            : ['rotate(-4.5deg) translate(-115px, 0px)', 'rotate(4.5deg) translate(115px, 0px)']}
           hoverScale={phone ? 1.03 : 1.07}
           bounciness={0.62}
           animationDelay={0.45}

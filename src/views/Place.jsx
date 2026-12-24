@@ -19,7 +19,7 @@ function PlacePage({ venue }) {
       {venue.backdrop && <Backdrop photo={venue.backdrop} />}
       <Page className={venue.backdrop ? 'page--backdrop' : ''}>
         <Venue venue={venue} />
-        <Locations exclude={venue.id} eyebrow="Also from Sivabhagya" lines={['Our other', <em>addresses.</em>]} />
+        <Locations exclude={venue.id} eyebrow="Also from Sivabhagya" lines={['Our other', <em>address.</em>]} />
         <ReserveCta venue={venue} />
       </Page>
     </>

@@ -15,11 +15,13 @@ export default function Locations({
   exclude,
   showHead = true,
   eyebrow = 'Our Addresses',
-  lines = ['Three addresses.', <em>One welcome.</em>]
+  lines = ['Two addresses.', <em>One welcome.</em>]
 }) {
   const ref = useRef(null);
   const list = venues.filter(v => v.id !== exclude);
   const pair = list.length === 2;
+  const single = list.length === 1;
+  const wide = pair || single;
 
   useGSAP(() => {
     if (reduceMotion) return;
@@ -45,16 +47,16 @@ export default function Locations({
         </div>
       )}
 
-      <div className={`places${pair ? ' places--pair' : ''}`}>
+      <div className={`places${pair ? ' places--pair' : single ? ' places--single' : ''}`}>
         {list.map(v => (
           <SiteLink to={placePath(v.id)} className="place" key={v.id}>
             <span className="place__media">
-              {/* boxes turn landscape when there are two of them, and on smaller screens: use the wide photo there */}
+              {/* boxes turn landscape when there are one or two of them, and on smaller screens: use the wide photo there */}
               {/* phones get a 640px copy (a third of the bytes); loads straight away so it is ready before the reveal */}
               <picture>
                 <source media="(max-width: 700px)" srcSet={small(v.cover.wide)} />
-                {pair ? null : <source media="(max-width: 960px)" srcSet={v.cover.wide} />}
-                <img src={pair ? v.cover.wide : v.cover.src} alt={v.cover.alt} decoding="async" />
+                {wide ? null : <source media="(max-width: 960px)" srcSet={v.cover.wide} />}
+                <img src={wide ? v.cover.wide : v.cover.src} alt={v.cover.alt} decoding="async" />
               </picture>
             </span>
             <span className="place__num">{v.num}</span>

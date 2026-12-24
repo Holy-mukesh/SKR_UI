@@ -125,7 +125,7 @@ export default function PlacesCarousel() {
 
       <div className="locations__head pcar__head">
         <p className="eyebrow">Our Addresses</p>
-        <Lines lines={['Three addresses.', <em>One welcome.</em>]} />
+        <Lines lines={['Two addresses.', <em>One welcome.</em>]} />
       </div>
 
       <div

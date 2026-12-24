@@ -106,8 +106,7 @@ export default function Insights({ reservations = [], bookings = [], onDeleteRes
     second: 2,
     third: 3,
     fourth: 4,
-    terrace: 5,
-    house: 1
+    terrace: 5
   };
 
   // Convert website bookings into unified record format for Insights
