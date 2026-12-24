@@ -31,3 +31,4 @@ export default function Availability({ venue }) {
   if (!text) return null;
   return <p className="venue__notice"><i aria-hidden="true" />{text}</p>;
 }
+// etsahjhawejhenaeryje
